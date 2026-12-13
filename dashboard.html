@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equilibria · Market lab</title>
+<style>
+body{margin:5% auto;padding:0 5%;max-width:1060px;background:#101d26;color:#eef5f3;font:16px/1.5 system-ui}
+header,section,nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
+header{border-bottom:1px solid #344651;padding-bottom:20px}strong{font-size:23px}strong:before{content:"◈ ";color:#72e5c2}
+h1{font:clamp(34px,5vw,64px) Georgia;margin-bottom:8px}p,small,header{color:#adc1cb}strong{color:white}
+select,button,article{background:#192d39;color:white;border:1px solid #38515d;border-radius:10px;padding:12px;font:inherit}
+article{flex:1;min-width:145px;padding:18px}b{display:block;font-size:28px;color:#72e5c2}
+nav,section{margin:26px 0}input{flex:1;accent-color:#72e5c2}svg{width:100%;display:block}button{cursor:pointer}button:hover{border-color:white}
+</style>
+<header><strong>Equilibria</strong> @N@ agents &nbsp; / &nbsp; Seed @SEED@</header>
+<h1>One market, six futures.</h1>
+<p>Fork the market after day 30. Compare a seller tax and equal cash rebates against an unchanged market.</p>
+<nav><label>Seller tax &nbsp;<select id="tax"><option>0%</option><option>10%</option><option selected>20%</option></select></label>
+<label>Production cut &nbsp;<select id="cut"><option>0%</option><option>50%</option></select></label>
+<select id="metric" aria-label="Chart metric"><option>Mean price</option><option>Daily trades</option><option>Cash Gini</option><option>Tax collected</option></select></nav>
+<section id="cards"></section>
+<span style="color:#72e5c2">━ Scenario</span> &nbsp; <span style="color:#ffbd81">┄ Unchanged</span>
+<svg viewBox="0 0 940 300" role="img" aria-label="Daily scenario and baseline values" id="plot"></svg>
+<nav><button id="play">Replay</button><input aria-label="Day" type="range" min="1" max="120" value="120" id="day"><output id="date"></output></nav>
+<p>Each producer offers one unit when stocked. Buyers consume immediately. Prices are in integer credits and carry forward on days without trades. Cash Gini measures inequality of cash balances only. These simulated paths illustrate model assumptions, not real policy forecasts.</p>
+<script>
+const paths=/*DATA*/, el=id=>document.getElementById(id)
+function draw(){
+ const d=+el('day').value, m=el('metric').selectedIndex+1
+ const s=paths[el('tax').selectedIndex+3*el('cut').selectedIndex], base=paths[0]
+ const fmt=(x,i)=>i===3?(x/10000).toFixed(4):x.toLocaleString('en-US')
+ el('date').value='Day '+d+' / 120'
+ el('cards').innerHTML=Array.from(el('metric').options,(o,j)=>{
+ let i=j+1
+ return '<article>'+o.text+'<b>'+fmt(s[d-1][i],i)+'</b><small>Baseline '+fmt(base[d-1][i],i)+'</small></article>'
+ }).join('')
+ const max=Math.max(1,...[...s,...base].map(r=>r[m])), x=t=>90+(t-1)*7,y=v=>260-230*v/max
+ const line=(a,c,dash)=>'<polyline fill="none" stroke="'+c+'" stroke-width="3" stroke-dasharray="'+dash+'" points="'+a.slice(0,d).map(r=>x(r[0])+','+y(r[m])).join(' ')+'"/>'
+ el('plot').innerHTML=[0,.25,.5,.75,1].map(f=>'<path stroke="#344651" d="M90 '+y(f*max)+'h833"/><text fill="#adc1cb" y="'+(y(f*max)+5)+'">'+fmt(Math.round(f*max),m)+'</text>').join('')+
+ [1,30,60,90,120].map(t=>'<text text-anchor="middle" fill="#adc1cb" x="'+x(t)+'" y="287">'+t+'</text>').join('')+
+ '<path stroke="#adc1cb" stroke-dasharray="4" d="M293 24V260"/><text fill="white" x="300" y="20">Fork</text>'+line(s,'#72e5c2','none')+line(base,'#ffbd81','6 6')
+}
+let timer
+document.oninput=draw
+el('play').onclick=()=>{
+ if(timer){clearInterval(timer);timer=null;el('play').textContent='Replay';return}
+ if(el('day').value==120)el('day').value=1
+ el('play').textContent='Pause'
+ timer=setInterval(()=>{el('day').value++;draw();if(el('day').value==120)el('play').click()},90)
+}
+draw()
+</script></html>
